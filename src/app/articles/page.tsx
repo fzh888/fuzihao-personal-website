@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowRight, Calendar, Loader2, FileText } from 'lucide-react';
 import { SectionHeader } from '@/components/section-header';
+import { InlineSearch } from '@/components/inline-search';
 import { isAllowedMediaUrl } from '@/lib/media-url';
 import { Pagination } from '@/components/pagination';
+import { normalizeSearchQuery } from '@/lib/search-query';
 
 const PAGE_SIZE = 10;
 
@@ -37,7 +40,12 @@ function parseTags(tags: string | null): string[] {
     .filter(Boolean);
 }
 
-export default function ArticlesPage() {
+function ArticlesPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlQuery = normalizeSearchQuery(searchParams.get('q'));
+  const [query, setQuery] = useState(urlQuery);
+  const [appliedQuery, setAppliedQuery] = useState(urlQuery);
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -45,9 +53,22 @@ export default function ArticlesPage() {
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
+    setQuery(urlQuery);
+    setAppliedQuery(urlQuery);
+    setPage(1);
+  }, [urlQuery]);
+
+  useEffect(() => {
     let alive = true;
     setLoading(true);
-    fetch(`/api/articles?page=${page}&pageSize=${PAGE_SIZE}`)
+
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+    });
+    if (appliedQuery) params.set('q', appliedQuery);
+
+    fetch(`/api/articles?${params.toString()}`)
       .then((res) => res.json())
       .then((data) => {
         if (!alive || !data.success) return;
@@ -64,12 +85,25 @@ export default function ArticlesPage() {
     return () => {
       alive = false;
     };
-  }, [page]);
+  }, [appliedQuery, page]);
 
   const currentPage = Math.min(page, totalPages);
   const handlePageChange = (next: number) => {
     setPage(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSearch = (value: string) => {
+    const nextQuery = normalizeSearchQuery(value);
+    setQuery(nextQuery);
+    setAppliedQuery(nextQuery);
+    setPage(1);
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextQuery) params.set('q', nextQuery);
+    else params.delete('q');
+    const suffix = params.toString();
+    router.replace(suffix ? `/articles?${suffix}` : '/articles', { scroll: false });
   };
 
   return (
@@ -81,9 +115,17 @@ export default function ArticlesPage() {
           highlight="ARTICLES"
         />
 
+        <InlineSearch
+          value={query}
+          loading={loading}
+          placeholder="只搜索文章标题、摘要和标签"
+          onChange={setQuery}
+          onSearch={handleSearch}
+        />
+
         <div className="mb-10 flex items-center justify-between">
           <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {'//'} total {String(total).padStart(2, '0')} posts
+            {'//'} {appliedQuery ? 'found' : 'total'} {String(total).padStart(2, '0')} posts
           </div>
         </div>
 
@@ -94,7 +136,11 @@ export default function ArticlesPage() {
         ) : articles.length === 0 ? (
           <div className="glass-card flex flex-col items-center justify-center gap-4 px-6 py-20 text-center">
             <FileText className="h-8 w-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">还没有文章，第一篇正在路上</p>
+            <p className="text-sm text-muted-foreground">
+              {appliedQuery
+                ? `没有找到与“${appliedQuery}”匹配的文章`
+                : '还没有文章，第一篇正在路上'}
+            </p>
           </div>
         ) : (
           <div className="space-y-5">
@@ -174,5 +220,19 @@ export default function ArticlesPage() {
         />
       </div>
     </main>
+  );
+}
+
+export default function ArticlesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center pb-24 pt-28">
+          <Loader2 className="h-7 w-7 animate-spin text-[var(--primary)]" />
+        </main>
+      }
+    >
+      <ArticlesPageContent />
+    </Suspense>
   );
 }

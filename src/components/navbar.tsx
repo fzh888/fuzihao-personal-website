@@ -10,7 +10,6 @@ const navLinks = [
   { href: '/', label: '首页' },
   { href: '/timeline', label: '作品集' },
   { href: '/articles', label: '文章' },
-  { href: '/search', label: '搜索' },
   { href: '/wall', label: '吐槽墙' },
   { href: '/contact', label: '关于我' },
 ];

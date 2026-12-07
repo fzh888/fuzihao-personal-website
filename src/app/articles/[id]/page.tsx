@@ -224,7 +224,7 @@ export default async function ArticleDetailPage({
           {tags.map((tag) => (
             <Link
               key={tag}
-              href={`/search?tag=${encodeURIComponent(tag)}`}
+              href={`/articles?q=${encodeURIComponent(tag)}`}
               className="rounded border border-[var(--primary)]/20 bg-[var(--primary)]/5 px-1.5 py-0.5 normal-case text-[var(--primary)]/70"
             >
               {tag}

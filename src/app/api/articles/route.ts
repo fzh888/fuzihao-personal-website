@@ -3,6 +3,7 @@ import { getDb } from "@/lib/supabase";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin-auth";
 import { isAllowedMediaUrl } from "@/lib/media-url";
 import { paginationMeta, parsePagination } from "@/lib/pagination";
+import { normalizeSearchQuery, searchLikePattern } from "@/lib/search-query";
 
 /** 列表用的字段（不含正文大字段） */
 const LIST_FIELDS =
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get("scope");
+    const queryText = normalizeSearchQuery(searchParams.get("q"));
     const includeDrafts = scope === "all" && isAdminRequest(request);
     const pagination = parsePagination(searchParams, includeDrafts ? 50 : 10);
 
@@ -27,6 +29,12 @@ export async function GET(request: NextRequest) {
 
     if (!includeDrafts) {
       query = query.eq("status", "published");
+    }
+    if (queryText) {
+      const pattern = searchLikePattern(queryText);
+      query = query.or(
+        `title.ilike.${pattern},summary.ilike.${pattern},tags.ilike.${pattern}`
+      );
     }
 
     query = query.range(pagination.from, pagination.to);

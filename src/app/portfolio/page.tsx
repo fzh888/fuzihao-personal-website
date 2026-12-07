@@ -1,20 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2, Rocket } from "lucide-react";
 import { GlitchText } from "@/components/glitch-text";
+import { InlineSearch } from "@/components/inline-search";
 import {
   ProjectTimeline,
   sortProjectsLatestFirst,
   type ProjectEntry,
 } from "@/components/project-timeline";
 import { Pagination } from "@/components/pagination";
+import { normalizeSearchQuery } from "@/lib/search-query";
 
 const PAGE_SIZE = 10;
 
-export default function AllProjectsPage() {
+function AllProjectsPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlQuery = normalizeSearchQuery(searchParams.get("q"));
+  const [query, setQuery] = useState(urlQuery);
+  const [appliedQuery, setAppliedQuery] = useState(urlQuery);
   const [entries, setEntries] = useState<ProjectEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -22,10 +30,23 @@ export default function AllProjectsPage() {
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
+    setQuery(urlQuery);
+    setAppliedQuery(urlQuery);
+    setPage(1);
+  }, [urlQuery]);
+
+  useEffect(() => {
     let alive = true;
     setLoading(true);
 
-    fetch(`/api/timeline?category=portfolio&page=${page}&pageSize=${PAGE_SIZE}`)
+    const params = new URLSearchParams({
+      category: "portfolio",
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+    });
+    if (appliedQuery) params.set("q", appliedQuery);
+
+    fetch(`/api/timeline?${params.toString()}`)
       .then((res) => res.json())
       .then((json) => {
         if (!alive) return;
@@ -45,7 +66,7 @@ export default function AllProjectsPage() {
     return () => {
       alive = false;
     };
-  }, [page]);
+  }, [appliedQuery, page]);
 
   const projects = sortProjectsLatestFirst(entries);
   const currentPage = Math.min(page, totalPages);
@@ -55,6 +76,19 @@ export default function AllProjectsPage() {
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  const handleSearch = (value: string) => {
+    const nextQuery = normalizeSearchQuery(value);
+    setQuery(nextQuery);
+    setAppliedQuery(nextQuery);
+    setPage(1);
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextQuery) params.set("q", nextQuery);
+    else params.delete("q");
+    const suffix = params.toString();
+    router.replace(suffix ? `/portfolio?${suffix}` : "/portfolio", { scroll: false });
   };
 
   return (
@@ -80,7 +114,7 @@ export default function AllProjectsPage() {
               PORTFOLIO {'//'} 全部作品
             </span>
             <span className="text-[10px] font-mono text-[#94a3b8]/60">
-              共 {total} 个项目
+              {appliedQuery ? `找到 ${total} 个匹配项目` : `共 ${total} 个项目`}
             </span>
           </div>
 
@@ -92,13 +126,25 @@ export default function AllProjectsPage() {
           </p>
         </motion.header>
 
+        <InlineSearch
+          value={query}
+          loading={loading}
+          placeholder="只搜索作品标题、简介和正文"
+          onChange={setQuery}
+          onSearch={handleSearch}
+        />
+
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 text-[var(--primary)] animate-spin" />
           </div>
         ) : projects.length === 0 ? (
           <div className="glass-card p-10 text-center">
-            <p className="text-[#94a3b8] font-mono text-sm">{'// 还没有任何作品项目'}</p>
+            <p className="text-[#94a3b8] font-mono text-sm">
+              {appliedQuery
+                ? `// 没有找到与“${appliedQuery}”匹配的作品`
+                : "// 还没有任何作品项目"}
+            </p>
           </div>
         ) : (
           <>
@@ -114,5 +160,19 @@ export default function AllProjectsPage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function AllProjectsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center px-4 pb-20 pt-28">
+          <Loader2 className="h-8 w-8 animate-spin text-[var(--primary)]" />
+        </main>
+      }
+    >
+      <AllProjectsPageContent />
+    </Suspense>
   );
 }

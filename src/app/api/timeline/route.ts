@@ -3,11 +3,13 @@ import { getDb } from "@/lib/supabase";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin-auth";
 import { isAllowedMediaUrl } from "@/lib/media-url";
 import { paginationMeta, parsePagination } from "@/lib/pagination";
+import { normalizeSearchQuery, searchLikePattern } from "@/lib/search-query";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
+    const queryText = normalizeSearchQuery(searchParams.get("q"));
     const pagination = parsePagination(searchParams);
 
     let query = getDb()
@@ -22,6 +24,12 @@ export async function GET(request: NextRequest) {
 
     if (category && (category === "learning" || category === "portfolio")) {
       query = query.eq("category", category);
+    }
+    if (queryText) {
+      const pattern = searchLikePattern(queryText);
+      query = query.or(
+        `title.ilike.${pattern},description.ilike.${pattern},content.ilike.${pattern}`
+      );
     }
 
     const { data, error, count } = await query;

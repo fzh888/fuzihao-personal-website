@@ -11,7 +11,7 @@
     "lint:style": "stylelint \"src/**/*.css\"",
     "migration:check": "node scripts/check-migrations.mjs",
     "start": "bash ./scripts/start.sh",
-    "test": "tsx --test tests/admin-auth.test.ts tests/article-headings.test.ts tests/chat-owner-auth.test.ts tests/chat-text.test.ts tests/credential-date.test.ts tests/credential-groups.test.ts tests/diary-invite.test.ts tests/media-url.test.ts tests/pagination.test.ts tests/rate-limit.test.ts tests/stored-media.test.ts tests/upload-policy.test.ts",
+    "test": "tsx --test tests/admin-auth.test.ts tests/article-headings.test.ts tests/chat-owner-auth.test.ts tests/chat-text.test.ts tests/credential-date.test.ts tests/credential-groups.test.ts tests/diary-invite.test.ts tests/media-url.test.ts tests/pagination.test.ts tests/rate-limit.test.ts tests/search-query.test.ts tests/stored-media.test.ts tests/upload-policy.test.ts",
     "ts-check": "tsc -p tsconfig.json",
     "validate": "concurrently --group --names lint-tsc,lint-build,lint-style,lint-test \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\" \"pnpm test\""
   },
