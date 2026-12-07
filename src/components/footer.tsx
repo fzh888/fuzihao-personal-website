@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Check, Mail } from 'lucide-react';
 
 const QQ_EMAIL = 'fuzihao888@qq.com';
@@ -105,8 +106,24 @@ export function Footer() {
           <span className="text-white/10 mx-1">|</span>
           <span className="font-mono text-xs text-white/30">INFINITE PROGRESS ENGINE</span>
         </div>
-        <div className="text-[10px] font-mono text-white/15">
-          &copy; {new Date().getFullYear()} Banana. System running...
+        <div className="flex flex-col items-center gap-2 md:items-end">
+          <nav aria-label="隐私与条款" className="flex items-center gap-4 text-[11px] font-mono">
+            <Link
+              href="/privacy"
+              className="text-muted-foreground transition-colors hover:text-[var(--primary)]"
+            >
+              隐私说明
+            </Link>
+            <Link
+              href="/terms"
+              className="text-muted-foreground transition-colors hover:text-[var(--primary)]"
+            >
+              网站条款
+            </Link>
+          </nav>
+          <div className="text-[10px] font-mono text-white/15">
+            &copy; {new Date().getFullYear()} Banana. System running...
+          </div>
         </div>
       </div>
     </footer>
