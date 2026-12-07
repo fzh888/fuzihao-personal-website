@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SITE_URL: https://example.com
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate migration files
+        run: pnpm migration:check
+
+      - name: TypeScript
+        run: pnpm ts-check
+
+      - name: ESLint
+        run: pnpm lint:build
+
+      - name: Stylelint
+        run: pnpm lint:style
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Production dependency audit
+        run: >-
+          pnpm audit --prod --audit-level high
+          --registry=https://registry.npmjs.org/
+
+      - name: Production build
+        run: pnpm build
+
+  migration-safety:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject destructive SQL patterns
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          files=$(git diff --name-only "$base" -- 'supabase/migrations/*.sql')
+          if [ -z "$files" ]; then
+            echo "No migration changes."
+            exit 0
+          fi
+          if grep -Ein \
+            '\b(drop[[:space:]]+(table|schema|database)|truncate[[:space:]]+table|delete[[:space:]]+from)\b' \
+            $files; then
+            echo "Destructive SQL detected. Review and confirm manually before merging."
+            exit 1
+          fi
+          echo "Migration safety check passed."
