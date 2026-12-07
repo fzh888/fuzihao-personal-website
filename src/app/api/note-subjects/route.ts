@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/supabase";
 import { isAdminRequest, unauthorizedResponse } from "@/lib/admin-auth";
 import { paginationMeta, parsePagination } from "@/lib/pagination";
+import { normalizeSearchQuery, searchLikePattern } from "@/lib/search-query";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +27,17 @@ export async function GET(request: NextRequest) {
   try {
     const db = getDb();
     const pagination = parsePagination(request.nextUrl.searchParams, 9);
-    const { data: subjects, error, count } = await db
+    const queryText = normalizeSearchQuery(request.nextUrl.searchParams.get("q"));
+    let subjectsQuery = db
       .from("note_subjects")
       .select("id, name, summary, sort_order, created_at", { count: "exact" })
       .order("created_at", { ascending: false })
       .range(pagination.from, pagination.to);
+    if (queryText) {
+      const pattern = searchLikePattern(queryText);
+      subjectsQuery = subjectsQuery.or(`name.ilike.${pattern},summary.ilike.${pattern}`);
+    }
+    const { data: subjects, error, count } = await subjectsQuery;
 
     if (error) throw new Error(`查询失败: ${error.message}`);
 
