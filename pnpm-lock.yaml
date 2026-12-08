@@ -199,6 +199,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@netlify/plugin-nextjs':
+        specifier: ^5.16.11
+        version: 5.16.11
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.1.18
@@ -1379,6 +1382,10 @@ packages:
 
   '@napi-rs/wasm-runtime@0.2.12':
     resolution: {integrity: sha512-ZVWUcfwY4E/yPitQJl481FjFo3K22D6qF0DuFH6Y/nbnE11GY5uguDxZMGXPQ8WQ0128MXQD7TnfHyK4oWoIJQ==}
+
+  '@netlify/plugin-nextjs@5.16.11':
+    resolution: {integrity: sha512-6ckqzvI65l1vCT5AN/8XwCNODlMV1PQ8bhUMcr0k2cCI/senF0cYhDV/bpgc9UUXa/isEZCuQY+cTXPMSiX7Mw==}
+    engines: {node: '>=18.0.0'}
 
   '@next/env@16.4.6':
     resolution: {integrity: sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA==}
@@ -7035,6 +7042,8 @@ snapshots:
       '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.1
     optional: true
+
+  '@netlify/plugin-nextjs@5.16.11': {}
 
   '@next/env@16.4.6': {}
 

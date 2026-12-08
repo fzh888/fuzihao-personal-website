@@ -19,6 +19,7 @@ __pycache__/
 .nuxt
 .turbo
 .vercel
+.netlify/
 .parcel-cache
 .cache
 coverage
