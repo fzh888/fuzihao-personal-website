@@ -3,11 +3,13 @@ import './globals.css';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import { CyberGridBg } from '@/components/cyber-grid-bg';
+import SwarmCursor from '@/components/swarm-cursor';
 import { SystemStatusBar } from '@/components/system-status-bar';
 import { IterationProgress } from '@/components/iteration-progress';
 import { FontPreload } from '@/components/font-preload';
 import { BackToTop } from '@/components/back-to-top';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/site';
+import { PALETTE } from '@/lib/palette';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -82,6 +84,12 @@ export default function RootLayout({
         />
         {/* Persistent background systems */}
         <CyberGridBg />
+        <div className="pointer-events-none fixed inset-0 z-0">
+          <SwarmCursor
+            color={PALETTE.primary.hex}
+            accentColor={PALETTE.accent.hex}
+          />
+        </div>
         <SystemStatusBar />
         <IterationProgress />
 
