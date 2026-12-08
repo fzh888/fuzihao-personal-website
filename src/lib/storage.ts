@@ -1,5 +1,11 @@
 import type { Readable } from 'node:stream';
-import { S3Storage } from 'coze-coding-dev-sdk';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getDb } from '@/lib/supabase';
 
 const DEFAULT_SUPABASE_BUCKET = 'site-media';
@@ -30,21 +36,45 @@ export function getMediaBucketName(): string {
 }
 
 function createCozeStorage(): MediaStorage {
-  const storage = new S3Storage({
-    endpointUrl: process.env.COZE_BUCKET_ENDPOINT_URL,
-    accessKey: '',
-    secretKey: '',
-    bucketName: process.env.COZE_BUCKET_NAME,
+  const endpoint = process.env.COZE_BUCKET_ENDPOINT_URL?.trim();
+  const bucketName = process.env.COZE_BUCKET_NAME?.trim();
+  if (!endpoint || !bucketName) {
+    throw new Error('Coze bucket endpoint or name is not configured');
+  }
+
+  const client = new S3Client({
+    endpoint,
     region: 'cn-beijing',
+    forcePathStyle: true,
   });
+
   return {
-    streamUploadFile: ({ stream, fileName, contentType }) =>
-      storage.streamUploadFile({ stream, fileName, contentType }),
+    async streamUploadFile({ stream, fileName, contentType, contentLength }) {
+      const upload = new Upload({
+        client,
+        params: {
+          Bucket: bucketName,
+          Key: fileName,
+          Body: stream,
+          ContentType: contentType,
+          ...(contentLength && contentLength > 0
+            ? { ContentLength: contentLength }
+            : {}),
+        },
+      });
+      await upload.done();
+      return fileName;
+    },
     generatePresignedUrl: ({ key, expireTime }) =>
-      storage.generatePresignedUrl({ key, expireTime }),
+      getSignedUrl(
+        client,
+        new GetObjectCommand({ Bucket: bucketName, Key: key }),
+        { expiresIn: expireTime }
+      ),
     async deleteFile(key) {
-      const deleted = await storage.deleteFile({ fileKey: key });
-      if (!deleted) throw new Error(`Failed to delete storage object: ${key}`);
+      await client.send(
+        new DeleteObjectCommand({ Bucket: bucketName, Key: key })
+      );
     },
   };
 }
