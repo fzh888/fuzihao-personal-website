@@ -18,29 +18,58 @@ export function GlitchText({
   const [glitching, setGlitching] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+
+    let interval: number | null = null;
+    let timeout: number | null = null;
+
+    const clearTimers = () => {
+      if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+      if (timeout !== null) {
+        window.clearTimeout(timeout);
+        timeout = null;
+      }
+    };
+
+    const stop = () => {
+      clearTimers();
+      setGlitching(false);
+    };
+
+    const trigger = () => {
+      setGlitching(true);
+      if (timeout !== null) window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => {
+        timeout = null;
+        setGlitching(false);
+      }, 200);
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
-          // Trigger glitch on enter
-          setGlitching(true);
-          setTimeout(() => setGlitching(false), 200);
-
-          // Random glitches while in view
-          const interval = setInterval(() => {
-            if (Math.random() > 0.7) {
-              setGlitching(true);
-              setTimeout(() => setGlitching(false), 150);
-            }
+        if (entries[0]?.isIntersecting) {
+          if (interval !== null) return;
+          trigger();
+          interval = window.setInterval(() => {
+            if (Math.random() > 0.7) trigger();
           }, 4000);
-
-          return () => clearInterval(interval);
+        } else {
+          stop();
         }
       },
       { threshold: 0.5 }
     );
 
     if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      clearTimers();
+    };
   }, []);
 
   return (
