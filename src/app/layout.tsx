@@ -14,7 +14,7 @@ import { PALETTE } from '@/lib/palette';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Banana | 工业机器人工程师 & 视觉内容创作者',
+    default: SITE_NAME,
     template: '%s | Banana',
   },
   description: SITE_DESCRIPTION,
